@@ -1,0 +1,216 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What Do You Look Like?</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f0f4ff;color:#26345b;
+font-family:Arial,sans-serif}
+.app{max-width:900px;margin:auto;padding:20px}
+header{background:#304d91;color:white;padding:28px;
+border-radius:22px;text-align:center}
+h1{font-size:clamp(25px,5vw,40px);margin:10px 0}
+h2{color:#304d91}
+.progress{height:9px;background:#dce4fa;border-radius:20px;
+overflow:hidden;margin:20px 0}
+#bar{height:100%;width:0;background:#43b99b;transition:.3s}
+.card{background:white;border-radius:20px;padding:24px;
+margin:15px 0;box-shadow:0 4px 16px #26345b12}
+button{border:0;border-radius:12px;padding:13px 18px;
+font-size:16px;cursor:pointer;margin:5px}
+.primary{background:#3455a0;color:white}
+.option{background:#eaf0ff;color:#26345b;width:100%;
+text-align:left;border:2px solid transparent}
+.option.selected{border-color:#3455a0;background:#dce7ff}
+.option.correct{background:#d7f5e8;border-color:#34a477}
+.option.wrong{background:#ffe0e0;border-color:#db7777}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}
+.word{background:#f0f4ff;padding:18px;border-radius:15px;
+text-align:center;font-weight:bold}
+.word span{display:block;font-size:30px;margin-bottom:8px}
+.small{color:#64718f;font-size:14px}
+#feedback{font-weight:bold;min-height:26px;margin:12px 0}
+input{width:100%;padding:13px;border:2px solid #dce4fa;
+border-radius:10px;font-size:16px;margin:6px 0}
+.hidden{display:none}
+footer{text-align:center;padding:20px;color:#75809b}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+<div>⭐ ENGLISH ADVENTURE ⭐</div>
+<h1>WHAT DO YOU LOOK LIKE?</h1>
+<p>Let's learn to describe people!</p>
+<div>A2+ · Vocabulary & Grammar</div>
+</header>
+<div class="progress"><div id="bar"></div></div>
+<div id="counter" class="small">Activity 1 of 7</div>
+<main id="content"></main>
+<footer>Keep learning. Keep smiling! 🌈</footer>
+</div>
+
+<script>
+const activities = [
+{
+title:"Vocabulary time!",
+html:`
+<p>Learn these words. Say them aloud!</p>
+<div class="grid">
+${[
+["📏","TALL"],["↕️","SHORT"],
+["🟤","BROWN HAIR"],["🌟","BLONDE HAIR"],
+["⚫","BLACK HAIR"],["🔴","RED HAIR"],
+["〰️","LONG HAIR"],["✂️","SHORT HAIR"],
+["🤎","BROWN EYES"],["💙","BLUE EYES"],
+["💚","GREEN EYES"]
+].map(x=>`<div class="word"><span>${x[0]}</span>${x[1]}</div>`).join("")}
+</div>`
+},
+{
+title:"Match the words!",
+questions:[
+["Tall","Высокий",["Высокий","Зелёные глаза","Короткие волосы"],0],
+["Blonde hair","Светлые волосы",["Рыжие волосы","Светлые волосы","Чёрные волосы"],1],
+["Green eyes","Зелёные глаза",["Голубые глаза","Карие глаза","Зелёные глаза"],2],
+["Long hair","Длинные волосы",["Длинные волосы","Короткие волосы","Высокий"],0]
+]
+},
+{
+title:"Choose the correct answer!",
+questions:[
+["Mia is ____.",["tall","green","red"],0],
+["Leo has got ____ hair.",["blue","blonde","green"],1],
+["Mia has got ____ eyes.",["red","black","brown"],2],
+["Ruby has got ____ hair.",["red","blue","brown"],0],
+["Max has got ____ hair.",["long","short","red"],1],
+["Ruby has got ____ eyes.",["brown","blue","green"],2]
+]
+},
+{
+title:"Grammar challenge!",
+questions:[
+["I ____ blue eyes.",["have got","has got"],0],
+["She ____ long hair.",["have got","has got"],1],
+["They ____ brown hair.",["have got","has got"],0],
+["He ____ green eyes.",["have got","has got"],1],
+["We ____ short hair.",["have got","has got"],0]
+]
+},
+{
+title:"Who am I?",
+questions:[
+["I am tall. I have got brown hair and brown eyes.",["Mia","Leo","Max"],0],
+["I have got blonde hair and blue eyes.",["Ruby","Leo","Mia"],1],
+["I have got long red hair and green eyes.",["Ruby","Mia","Leo"],0],
+["I have got black hair and short hair.",["Max","Leo","Ruby"],0]
+]
+},
+{
+title:"Describe yourself!",
+html:`
+<p>Complete the sentences about yourself.</p>
+<label>I am...</label>
+<input id="self1" placeholder="tall / short">
+<label>I have got...</label>
+<input id="self2" placeholder="brown hair / blue eyes">
+<label>My hair is...</label>
+<input id="self3" placeholder="long / short">
+<label>My name is...</label>
+<input id="self4" placeholder="Your name">
+<p class="small">Prepare to read your description aloud!</p>`
+},
+{
+title:"Final challenge!",
+questions:[
+["What is the opposite of tall?",["Long","Short","Blonde"],1],
+["What colour are Ruby's eyes?",["Green","Brown","Blue"],0],
+["Which expression is correct?",["She have got blue eyes","She has got blue eyes"],1],
+["What is the opposite of long hair?",["Short hair","Red hair"],0],
+["Which word describes height?",["Brown","Tall","Green"],1]
+]
+}
+];
+
+let current=0,score=0,answers={};
+const content=document.getElementById("content");
+const counter=document.getElementById("counter");
+const bar=document.getElementById("bar");
+
+function render(){
+let a=activities[current];
+counter.textContent=`Activity ${current+1} of 7`;
+bar.style.width=(current/7*100)+"%";
+content.innerHTML=`<section class="card">
+<h2>${a.title}</h2>
+<div id="task">${a.html||""}</div>
+<div id="feedback"></div>
+<div id="controls"></div>
+</section>`;
+if(a.questions) renderQuestions(a);
+else document.getElementById("controls").innerHTML=
+`<button class="primary" onclick="next()">Continue →</button>`;
+}
+function renderQuestions(a){
+let task=document.getElementById("task");
+let key="q"+current;
+task.innerHTML=a.questions.map((q,i)=>`
+<div class="card">
+<strong>${i+1}. ${q[0]}</strong>
+${q[1].map((o,j)=>`
+<button class="option" id="${key}-${i}-${j}"
+onclick="choose(${i},${j})">${o}</button>`).join("")}
+</div>`).join("");
+document.getElementById("controls").innerHTML=
+`<button class="primary" onclick="check()">Check answers ✓</button>`;
+}
+function choose(i,j){
+answers[i]=j;
+document.querySelectorAll(`[id^="q${current}-${i}-"]`)
+.forEach(b=>b.classList.remove("selected"));
+document.getElementById(`q${current}-${i}-${j}`)
+.classList.add("selected");
+}
+function check(){
+let a=activities[current],correct=0;
+a.questions.forEach((q,i)=>{
+let answer=answers[i];
+q[1].forEach((_,j)=>{
+let b=document.getElementById(`q${current}-${i}-${j}`);
+b.disabled=true;
+if(j===q[2])b.classList.add("correct");
+else if(j===answer)b.classList.add("wrong");
+});
+if(answer===q[2])correct++;
+});
+score+=correct;
+document.getElementById("feedback").textContent=
+`You got ${correct} out of ${a.questions.length}! ⭐`;
+document.getElementById("controls").innerHTML=
+`<button class="primary" onclick="next()">Next activity →</button>`;
+}
+function next(){
+if(current<activities.length-1){
+current++;answers={};render();
+}else finish();
+}
+function finish(){
+bar.style.width="100%";
+counter.textContent="Lesson completed!";
+content.innerHTML=`
+<section class="card" style="text-align:center">
+<h1>🏆 WELL DONE!</h1>
+<h2>You finished the lesson!</h2>
+<p>Your quiz score:</p>
+<h1 style="color:#36a47b">${score} points</h1>
+<p>Remember: You are unique and wonderful!</p>
+<button class="primary" onclick="location.reload()">Play again ↻</button>
+</section>`;
+}
+render();
+</script>
+</body>
+</html>
